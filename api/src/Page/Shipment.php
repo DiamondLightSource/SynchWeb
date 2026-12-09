@@ -2348,7 +2348,7 @@ class Shipment extends Page
 
         if ($this->has_arg('pid')) {
             // $this->db->set_debug(True);
-            $join .= ' LEFT OUTER JOIN crystal cr ON cr.crystalid = s.crystalid LEFT OUTER JOIN protein pr ON pr.proteinid = cr.proteinid';
+            $join .= ' LEFT OUTER JOIN blsample s ON s.containerid = c.containerid LEFT OUTER JOIN crystal cr ON cr.crystalid = s.crystalid LEFT OUTER JOIN protein pr ON pr.proteinid = cr.proteinid';
             $where .= ' AND pr.proteinid=:' . (sizeof($args) + 1);
             $totalQuery->joinClause("LEFT OUTER JOIN blsample s ON s.containerid = c.containerid");
             $totalQuery->joinClause("LEFT OUTER JOIN crystal cr ON cr.crystalid = s.crystalid");
@@ -2357,7 +2357,7 @@ class Shipment extends Page
         }
 
         if ($this->has_arg('lid')) {
-            $join .= ' LEFT OUTER JOIN blsample_has_ligand bhl ON bhl.blsampleid = s.blsampleid';
+            $join .= ' LEFT OUTER JOIN blsample s ON s.containerid = c.containerid LEFT OUTER JOIN blsample_has_ligand bhl ON bhl.blsampleid = s.blsampleid';
             $where .= ' AND bhl.ligandid=:' . (sizeof($args) + 1);
             $totalQuery->joinClause("LEFT OUTER JOIN blsample s ON s.containerid = c.containerid");
             $totalQuery->joinClause("LEFT OUTER JOIN blsample_has_ligand bhl ON bhl.blsampleid = s.blsampleid");
