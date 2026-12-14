@@ -565,7 +565,8 @@ class Processing extends Page {
                 INNER JOIN autoprocscalingstatistics apssinner ON aps.autoprocscalingid = apssinner.autoprocscalingid AND apssinner.scalingStatisticsType='innerShell'
                 INNER JOIN autoprocscalingstatistics apssouter ON aps.autoprocscalingid = apssouter.autoprocscalingid AND apssouter.scalingStatisticsType='outerShell'
                 WHERE $where
-                ORDER BY $order",
+                ORDER BY $order
+                LIMIT 10000",
             $args
         );
 
