@@ -110,14 +110,11 @@ class MySQL extends DatabaseParent {
 
         // PDBStats
         'PDBEntry',
-        'PDBEntry_has_AutoProcProgram',
 
         // Protein -> Component
         'Component',
         'ConcentrationType',
         'ComponentType',
-        'Component_has_SubType',
-        'ComponentSubType',
         'BLSampleType_has_Component',
         'Protein_has_Component',
 
@@ -152,8 +149,6 @@ class MySQL extends DatabaseParent {
         'ContainerReport',
 
 
-        'ComponentLattice',
-
         // To be removed
         'Image',
 
@@ -170,8 +165,6 @@ class MySQL extends DatabaseParent {
         // Fl maps
         'XRFFluorescenceMapping',
         'XRFFluorescenceMappingROI',
-
-        'GridImageMap',
 
         // EM
         'MotionCorrection',
