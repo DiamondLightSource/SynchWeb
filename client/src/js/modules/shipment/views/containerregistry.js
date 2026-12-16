@@ -89,7 +89,6 @@ define(['marionette',
                            { name: 'RECORDTIMESTAMP', label: 'Created', cell: 'string', editable: false },
                            { name: 'INSTANCES', label: '# Uses', cell: 'string', editable: false },
                            { name: 'LASTUSE', label: 'Last Use', cell: 'string', editable: false },
-                           { name: 'REPORTS', label: 'Reports', cell: 'string', editable: false },
                            { name: 'COMMENTS', label: 'Comments', cell: 'string', editable: false },
                            ]
                 

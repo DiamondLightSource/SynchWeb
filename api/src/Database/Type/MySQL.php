@@ -149,9 +149,6 @@ class MySQL extends DatabaseParent {
         'ContainerHistory',
         'ContainerRegistry',
         'ContainerRegistry_has_Proposal',
-        'ContainerReport',
-
-
         'ComponentLattice',
 
         // To be removed
