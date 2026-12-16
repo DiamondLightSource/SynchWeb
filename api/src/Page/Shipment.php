@@ -238,8 +238,6 @@ class Shipment extends Page
 
         array('/containers/history', 'get', '_container_history'),
         array('/containers/history', 'post', '_add_container_history'),
-        array('/containers/reports(/:CONTAINERREPORTID)', 'get', '_get_container_reports'),
-        array('/containers/reports', 'post', '_add_container_report'),
         array('/containers/types', 'get', '_get_container_types'),
 
         array('/containers/notify/:BARCODE', 'get', '_notify_container'),
@@ -2922,7 +2920,6 @@ class Shipment extends Page
             $cols = array(
                 'BARCODE' => 'r.barcode', 'INSTANCES' => 'count(distinct c.containerid)',
                 'LASTUSE' => 'max(c.bltimestamp)', 'RECORDTIMESTAMP' => 'r.recordtimestamp',
-                'REPORTS' => 'count(cr.containerreportid)'
             );
             $dir = $this->has_arg('order') ? ($this->arg('order') == 'asc' ? 'ASC' : 'DESC') : 'ASC';
             if (array_key_exists($this->arg('sort_by'), $cols))
@@ -2930,12 +2927,11 @@ class Shipment extends Page
         }
 
         $rows = $this->db->paginate("SELECT r.containerregistryid, r.barcode, GROUP_CONCAT(distinct CONCAT(p.proposalcode,p.proposalnumber) SEPARATOR ', ') as proposals, count(distinct c.containerid) as instances, TO_CHAR(r.recordtimestamp, 'DD-MM-YYYY') as recordtimestamp, 
-              TO_CHAR(max(c.bltimestamp),'DD-MM-YYYY') as lastuse, max(CONCAT(p.proposalcode,p.proposalnumber)) as prop, r.comments, COUNT(distinct cr.containerreportid) as reports
+              TO_CHAR(max(c.bltimestamp),'DD-MM-YYYY') as lastuse, max(CONCAT(p.proposalcode,p.proposalnumber)) as prop, r.comments
               FROM containerregistry r 
               LEFT OUTER JOIN containerregistry_has_proposal rhp on rhp.containerregistryid = r.containerregistryid
               LEFT OUTER JOIN proposal p ON p.proposalid = rhp.proposalid 
               LEFT OUTER JOIN container c ON c.containerregistryid = r.containerregistryid
-              LEFT OUTER JOIN containerreport cr ON cr.containerregistryid = r.containerregistryid
 
               WHERE $where 
               GROUP BY r.containerregistryid
@@ -3034,109 +3030,6 @@ class Shipment extends Page
             $this->_error('No container proposal specified');
 
         $this->db->pq("DELETE FROM containerregistry_has_proposal WHERE containerregistryhasproposalid=:1", array($this->arg('CONTAINERREGISTRYHASPROPOSALID')));
-    }
-
-
-    function _get_container_reports()
-    {
-        if (!$this->has_arg('CONTAINERREGISTRYID'))
-            $this->_error('No container specified');
-
-        $where = 'r.containerregistryid=:1';
-        $args = array($this->arg('CONTAINERREGISTRYID'));
-
-        $tot = $this->db->pq("SELECT count(r.containerregistryid) as tot 
-              FROM containerreport r
-              WHERE $where", $args);
-        $tot = intval($tot[0]['TOT']);
-
-        $pp = $this->has_arg('per_page') ? $this->arg('per_page') : 15;
-        $pg = $this->has_arg('page') ? $this->arg('page') - 1 : 0;
-        $start = $pg * $pp;
-        $end = $pg * $pp + $pp;
-
-        $st = sizeof($args) + 1;
-        $en = $st + 1;
-        array_push($args, $start);
-        array_push($args, $end);
-
-        $rows = $this->db->paginate("SELECT r.containerreportid, r.report, TO_CHAR(r.recordtimestamp, 'HH24:MI DD-MM-YYYY') as recordtimestamp, IF(r.attachmentfilepath IS NOT NULL,1,0) as attachment, CONCAT(p.givenname, ' ', p.familyname) as reporter
-                FROM containerreport r
-                INNER JOIN person p ON p.personid = r.personid
-              WHERE $where ORDER BY r.recordtimestamp DESC", $args);
-
-        foreach ($rows as $i => &$row) {
-            $row['REPORT'] = $this->db->read($row['REPORT']);
-        }
-
-        $this->_output(array('total' => $tot, 'data' => $rows));
-    }
-
-    function _add_container_report()
-    {
-        if (!$this->has_arg('REPORT'))
-            $this->_error('No report specified');
-        if (!$this->has_arg('CONTAINERREGISTRYID'))
-            $this->_error('No container specified');
-
-        $last_visits = $this->db->pq("SELECT CONCAT(p.proposalcode, p.proposalnumber, '-', s.visit_number) as visit, TO_CHAR(s.startdate, 'YYYY') as year, s.beamlinename, s.beamlineoperator as localcontact, pe.emailaddress, r.containerregistryid, r.barcode, CONCAT(p.proposalcode, p.proposalnumber) as prop
-              FROM containerregistry r
-              INNER JOIN container c ON c.containerregistryid = r.containerregistryid
-              LEFT OUTER JOIN person pe ON pe.personid = c.ownerid
-              INNER JOIN dewar d ON d.dewarid = c.dewarid
-              INNER JOIN blsession s ON d.firstexperimentid = s.sessionid
-              INNER JOIN shipping sh ON sh.shippingid = d.shippingid
-              INNER JOIN proposal p ON p.proposalid = sh.proposalid
-              WHERE r.containerregistryid = :1
-              ORDER BY c.containerid DESC
-              LIMIT 1", array($this->arg('CONTAINERREGISTRYID')));
-
-        if (!sizeof($last_visits))
-            $this->_error('Cant find a visit for that container');
-        else
-            $lv = $last_visits[0];
-
-        $path = null;
-        if (array_key_exists('ATTACHMENT', $_FILES)) {
-            if ($_FILES['ATTACHMENT']['name']) {
-                $info = pathinfo($_FILES['ATTACHMENT']['name']);
-
-                if ($info['extension'] == 'jpg' || $info['extension'] == 'jpeg') {
-                    # dls_mxweb cant write to visits...
-                    #$root = '/dls/'.$lv['BEAMLINENAME'].'/data/'.$lv['YEAR'].'/'.$lv['VISIT'].'/.ispyb/';
-
-                    $root = '/dls_sw/dasc/ispyb2/uploads/' . $lv['YEAR'] . '/' . $lv['VISIT'] . '/';
-                    if (!is_dir($root)) {
-                        mkdir($root, 0755, true);
-                    }
-
-                    $file = strftime('%Y-%m-%d_%H%M') . 'containerreport.jpg';
-                    $path = $root . $file;
-
-                    move_uploaded_file($_FILES['ATTACHMENT']['tmp_name'], $path);
-                }
-            }
-        }
-
-        $this->db->pq(
-            "INSERT INTO containerreport (containerregistryid,report,attachmentfilepath,personid,recordtimestamp) VALUES (:1,:2,:3,:4,CURRENT_TIMESTAMP)",
-            array($this->arg('CONTAINERREGISTRYID'), $this->arg('REPORT'), $path, $this->user->personId)
-        );
-        if ($lv['EMAILADDRESS']) {
-            $recpts = array($lv['EMAILADDRESS']);
-            $local = $this->_get_email_fn($lv['LOCALCONTACT']);
-            if ($local)
-                array_push($recpts, $local);
-
-            $lv['NOW'] = strftime('%d-%m-%Y %H:%M');
-            $lv['REPORT'] = $this->arg('REPORT');
-            $email = new Email('container-report', '*** Status Report for Container ' . $lv['BARCODE'] . ' at ' . $lv['NOW'] . ' ***');
-            $email->data = $lv;
-            $email->send(implode(', ', $recpts));
-        }
-
-
-        $this->_output(array('CONTAINERREPORTID' => $this->db->id()));
     }
 
     # Cache form temporary data to session
