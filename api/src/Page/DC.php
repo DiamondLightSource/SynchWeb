@@ -49,7 +49,6 @@ class DC extends Page
         array('/imq/:id', 'get', '_image_qi'),
         array('/grid/:id', 'get', '_grid_info'),
         array('/grid/xrc/:id', 'get', '_grid_xrc'),
-        array('/grid/map', 'get', '_grid_map'),
         array('/ed/:id', 'get', '_edge', array('id' => '\d+'), 'edge'),
         array('/mca/:id', 'get', '_mca', array('id' => '\d+'), 'mca'),
         array('/strat/:id', 'get', '_dc_strategies'),
@@ -1306,19 +1305,6 @@ class DC extends Page
             }
             $this->_output($info[0]);
         }
-    }
-
-
-    function _grid_map()
-    {
-        if (!$this->has_arg('id'))
-            $this->_error('No datacollection id specified');
-
-        $map = $this->db->pq("SELECT positionx, positiony, imagenumber, outputfileid
-                FROM gridimagemap
-                WHERE datacollectionid=:1", array($this->arg('id')));
-
-        $this->_output($map);
     }
 
 
